@@ -35,6 +35,18 @@ function get(path, retry = 3) {
     });
   });
 }
+
+function patchMp4Duration(file, secs) {
+  const b = fs.readFileSync(file);
+  const limit = Math.min(b.length, 1024 * 1024);
+  function find(tag) { const arr = []; let i = 0; while ((i = b.indexOf(tag, i)) >= 0 && i < limit) { arr.push(i); i += 4; } return arr; }
+  let movieScale = 1000;
+  for (const idx of find("mvhd")) { const p = idx + 4, ver = b[p]; const ts = b.readUInt32BE(p + (ver ? 20 : 12)); const durOff = p + (ver ? 24 : 16); const dur = Math.round(secs * ts); if (ver) b.writeBigUInt64BE(BigInt(dur), durOff); else b.writeUInt32BE(dur, durOff); movieScale = ts; }
+  for (const idx of find("tkhd")) { const p = idx + 4, ver = b[p]; const durOff = p + (ver ? 28 : 20); const dur = Math.round(secs * movieScale); if (ver) b.writeBigUInt64BE(BigInt(dur), durOff); else b.writeUInt32BE(dur, durOff); }
+  for (const idx of find("mdhd")) { const p = idx + 4, ver = b[p]; const ts = b.readUInt32BE(p + (ver ? 20 : 12)); const durOff = p + (ver ? 24 : 16); const dur = Math.round(secs * ts); if (ver) b.writeBigUInt64BE(BigInt(dur), durOff); else b.writeUInt32BE(dur, durOff); }
+  fs.writeFileSync(file, b);
+}
+
 function ivFromSeq(seq) {
   const b = Buffer.alloc(16);
   b.writeBigUInt64BE(BigInt(seq), 8);
@@ -43,7 +55,7 @@ function ivFromSeq(seq) {
 (async () => {
   const m3u8 = (await get(base + 'playlist.m3u8')).toString();
   const lines = m3u8.split(/\r?\n/).map(s => s.trim());
-  let iv = null, keyUri = null, mapUri = null, seq = 0;
+  let iv = null, keyUri = null, mapUri = null, seq = 0, totalDuration = 0;
   const segs = [];
   for (const line of lines) {
     if (line.startsWith('#EXT-X-KEY')) {
@@ -54,6 +66,8 @@ function ivFromSeq(seq) {
     } else if (line.startsWith('#EXT-X-MAP')) {
       const u = line.match(/URI="([^"]+)"/);
       if (u) mapUri = u[1];
+    } else if (line.startsWith('#EXTINF:')) {
+      totalDuration += parseFloat(line.slice(8).split(',')[0]) || 0;
     } else if (line.startsWith('#EXT-X-MEDIA-SEQUENCE:')) {
       seq = parseInt(line.split(':')[1], 10) || 0;
     } else if (line.endsWith('.m4s') || line.endsWith('.ts')) {
@@ -90,5 +104,6 @@ function ivFromSeq(seq) {
   }
   await Promise.all(Array.from({ length: CONC }, worker));
   await new Promise(r => out.end(r));
-  console.log('DONE', segs.length, 'segments', fs.statSync(outFile).size, 'bytes');
+  if (totalDuration > 0) patchMp4Duration(outFile, totalDuration);
+  console.log('DONE', segs.length, 'segments', fs.statSync(outFile).size, 'bytes', 'duration', totalDuration);
 })().catch(e => { console.error('FAIL', e.message); process.exit(1); });
