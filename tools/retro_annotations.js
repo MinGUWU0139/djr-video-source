@@ -1,0 +1,15 @@
+const fs=require('fs');const b=fs.readFileSync(process.argv[2]||'classes3.dex');const u32=o=>b.readUInt32LE(o),u16=o=>b.readUInt16LE(o);
+const sc=u32(56),so=u32(60),tc=u32(64),to=u32(68),pc_=u32(72),po=u32(76),mc=u32(88),mo=u32(92),cc=u32(96),co=u32(100);
+function uleb(o){let r=0,s=0;while(1){const c=b[o++];r|=((c&127)<<s)>>>0;if(!(c&128))break;s+=7;}return [r,o];}
+const strs=[];for(let i=0;i<sc;i++){let o=u32(so+i*4);let [l,o2]=uleb(o);let e=o2;while(b[e])e++;strs.push(b.slice(o2,e).toString('utf8'));}
+const types=[];for(let i=0;i<tc;i++)types.push(strs[u32(to+i*4)]);const protos=[];for(let i=0;i<pc_;i++){const o=po+i*12;protos.push({ret:types[u32(o+4)],par:u32(o+8)});}
+function tlist(off){if(!off)return[];const n=u32(off);let a=[];for(let i=0;i<n;i++)a.push(types[u16(off+4+i*2)]);return a;}
+const methods=[];for(let i=0;i<mc;i++){const o=mo+i*8;const pr=protos[u16(o+2)];methods.push({cls:types[u16(o)],name:strs[u32(o+4)],sig:'('+tlist(pr.par).join('')+')'+pr.ret,pars:tlist(pr.par)});}
+function encVal(o){const h=b[o++];const vt=h&0x1f,arg=h>>5;let v;if(vt===0x17){let n=arg+1,x=0;for(let i=0;i<n;i++)x+=b[o+i]*Math.pow(256,i);o+=n;v=strs[x];}else if(vt===0x18||vt===0x19||vt===0x1a||vt===0x1b){let n=arg+1,x=0;for(let i=0;i<n;i++)x+=b[o+i]*Math.pow(256,i);o+=n;v='idx:'+x;}else if(vt===0x1c){let [n,o2]=uleb(o);o=o2;v=[];for(let i=0;i<n;i++){let e;[e,o]=encVal(o);v.push(e);}}else if(vt===0x1d){let [ti,o2]=uleb(o);let [sz,o3]=uleb(o2);o=o3;v={type:types[ti]};for(let i=0;i<sz;i++){let [ni,o4]=uleb(o);let e;[e,o]=encVal(o4);v[strs[ni]]=e;}}else if(vt===0x1e||vt===0x1f){v=!!arg;}else if(vt===0x00||vt===0x04){v=arg;}else if(vt===0x10){v=0;o+=3;}else {v='?';o+=(arg+1);}return [v,o];}
+function annSet(off){if(!off)return[];const n=u32(off);let out=[];for(let i=0;i<n;i++){const ao=u32(off+4+i*4);let p=ao;const vis=b[p++];let [tid,p2]=uleb(p);let [sz,p3]=uleb(p2);p=p3;let vals={};for(let k=0;k<sz;k++){let [ni,p4]=uleb(p);let v;[v,p]=encVal(p4);vals[strs[ni]]=v;}out.push({type:types[tid],vals});}return out;}
+for(let ci=0;ci<cc;ci++){const co_=co+ci*32;const cls=types[u32(co_)];const annOff=u32(co_+20);if(!annOff)continue;const fs_=u32(annOff+4),ms=u32(annOff+8),ps=u32(annOff+12);
+ let mp=annOff+16+fs_*8;let entries=[];for(let i=0;i<ms;i++){const midx=u32(mp),aoff=u32(mp+4);mp+=8;const as=annSet(aoff);let path=null,verb=null;for(const an of as){if(typeof an.vals.value==='string'){path=an.vals.value;verb=an.type;}}if(path&&/video|comic|novel|category|search|home|system/i.test(path))entries.push({midx,path,verb});}
+ // parameter annotations start after method annotations
+ let pp=annOff+16+fs_*8+ms*8;let pmap={};for(let i=0;i<ps;i++){const midx=u32(pp),aoff=u32(pp+4);pp+=8;pmap[midx]=aoff;}
+ for(const e of entries){const m=methods[e.midx];let pstr='';const aoff=pmap[e.midx];if(aoff){const n=u32(aoff);let arr=[];for(let k=0;k<n;k++){const so2=u32(aoff+4+k*4);if(!so2){arr.push('-');continue;}const as=annSet(so2);arr.push(as.map(an=>an.type.replace('L','').replace(';','')+':'+JSON.stringify(an.vals)).join('&'));}pstr=arr.join(' | ');}console.log(e.verb+' '+e.path+'  <= '+m.cls+'.'+m.name+m.sig+'  PARAMS['+pstr+']');}
+}
