@@ -1,0 +1,116 @@
+# API 文档（djr / 東京熱 Copycat）
+
+## 基本信息
+
+- package: `plmj.plu.qubxn.eaic`
+- versionName: `8.99`, versionCode: `1`
+- station: `{"id":9,"mode":"Copycat","name":"tokyohot","chinese_name":"東京熱"}`
+- API base host 示例：`https://tokyohot-api-d8zs3u.hledou.com`
+- 响应默认加密：`Content-Type: application/json+encrypted`，响应头 `encode: 1`，body 为 AES-128-CBC 密文（见 `CRYPTO.md`）
+
+## 通用请求头
+
+| Header | 值 | 说明 |
+|---|---|---|
+| `User-Agent` | `okhttp/4.12.0` 或 App WebView UA | 普通请求 |
+| `SiteId` | `9` | 站点 id（`ga.w1` 枚举 Djr） |
+| `SiteAuthority` | `djr.asia` | 站点 authority |
+| `cookei`（注意拼写） | `md5(deviceId + "+android")` | `NativeCryptoProvider.generateDeviceCookie(deviceId)` 非空时发送 |
+| `Referer` | `https://app.nova-traffic-1688.com` | CDN / 部分接口 Referer ACL 需要 |
+| `AuthDog` | `Bearer <access_token>` | 需要登录的接口使用（不是 Authorization） |
+
+## 1. 系统初始化（无需登录）
+
+- `GET /api/v1/system/domain` → 域名配置
+  - 字段：`domain_original`（4 条 ori 线路）、`domain_preview`、`domain_picture`、`domain_comic`、`domain_novel`、`domain_adminKey`、`domain_mps_backup`
+- `GET /api/v1/system/station` → 站点信息（id=9, mode=Copycat, name=tokyohot）
+
+## 2. 游客设备登录
+
+`POST /api/v1/member/device`
+
+Headers（关键，缺一会返回 `{"error":{"code":400,"message":"Hail Hydra!"}}`）：
+- `cookei: md5(deviceId + "+android")`
+- `SiteId: 9`
+- `SiteAuthority: djr.asia`
+
+Body（字段名为 app 实际序列化名）：
+```json
+{
+  "apkenc": ",,vLBJrUb4OJU9CdNgC2Y8q2eMcqywLc4XxwFgKEOp8pE=",
+  "appId": "dlopln.bzilx.nyct.jcm",
+  "device": "vivo V2130A",
+  "device_id": "<uuid-v4>",
+  "device_type": "android",
+  "inviteCode": "x0l7",
+  "isFirst": 1,
+  "osVersion": "11",
+  "version": "99.99"
+}
+```
+字段来源：
+- `apkenc`：AndroidManifest `<meta-data android:name="apkenc">` 值
+- `appId`：`ga/q.c` 常量 `dlopln.bzilx.nyct.jcm`
+- `inviteCode`：AndroidManifest `agent_invite_code` = `x0l7`（可为空再试）
+- `version`：由 versionName `8.99` 计算：`parseInt(8.99 按 "." 分割最后一段) + "." + 同值` = `99.99`
+- `device`：`Build.BRAND + " " + Build.MODEL`
+- `osVersion`：`Build.VERSION.RELEASE`
+
+Response（解密后）：`access_token`（JWT）、`token_type: Bearer`、`expires_at`、`invite_code` 等。
+
+JWT payload 含 `user_id`、`site`、`role`、`version`、`source`、`ip`、`show_id` 等。
+
+## 3. 视频查询
+
+`GET /api/v1/video`（Header `AuthDog: Bearer <access_token>`）
+
+Query 参数（节选）：`current`, `pageSize`, `id`, `detail`, `actor_ids`, `category_ids`, `payment_type`, `producer_ids`, `region_ids`, `tag_ids`, `title`, `video_code`, `sortby`, `only_count`, `watch_history`, `buy_history`, `favorite_history`, `like_history`, `recommend`, `on_shelf_at_begin`, `is_specify_video_code`, `special_search`, `hot_days` 等。
+
+示例：
+```
+GET /api/v1/video?current=1&pageSize=5&detail=1&video_code=MUDR-390-UNCENSORED-LEAK
+```
+
+响应关键字段：
+- `id`（如 `381005415871287296`）
+- `title`, `video_code`, `video_length`, `payment_type`, `buy_video`, `show_payment`, `view_count`
+- `highres_url`: `/h264_output/<id>/playlist.m3u8`
+- `h265_url`: `h265_output_prod/<id>/playlist.m3u8`
+- `h265_key`: Base64 的 16 字节 AES-128 密钥（用于 H265 播放列表分片解密）
+- `coverphoto_h`, `preview_url`, `producer_*`, `actor_ids`, `tag_ids` 等
+
+## 4. 视频 CDN 与解密下载
+
+- `domain_original` 主机（示例）：
+  - `https://ori-u786zr.ffdzx.com`
+  - `https://ori-mfuk6l.phidxs.com`
+  - `https://ori-fccfrx.ytwoqi.com`
+  - `https://ori-3zaj93.nbbjhfg.com`
+- CDN 必须带 Header：`Referer: https://app.nova-traffic-1688.com`（否则返回 403 `denied by Referer ACL`）
+- H264 播放列表：`/h264_output/<id>/playlist.m3u8`，`#EXT-X-KEY` URI 为 `key://<video_code>_<rand>.key`（需客户端特殊处理）
+- H265 播放列表：`/h265_output_prod/<id>/playlist.m3u8`
+  - `#EXT-X-MAP:URI="init.mp4"`
+  - `#EXT-X-KEY:METHOD=AES-128,URI="hls.key",IV=0x...`（key 不在文件里，直接使用详情接口的 `h265_key` Base64 解码）
+  - 分片 `segment_000.m4s ... segment_1435.m4s`
+- 解密：AES-128-CBC，key=`base64_decode(h265_key)`，IV=播放列表中的 `IV`，PKCS 填充关闭（`setAutoPadding(false)`）
+- 合并：`init.mp4` + 所有解密后的 `.m4s` 顺序拼接即 fMP4（可直接播放）
+- 下载脚本：`node tools/download_video.js <host> <base_path> <h265_key_b64> <out.mp4> [max_segments]`
+
+示例：
+```
+node tools/download_video.js ori-u786zr.ffdzx.com /h265_output_prod/381005415871287296/ "e/VtXuDdQDImx6O5OutyrQ==" out.mp4 10
+```
+最后参数 10 = 只下前 10 片（约 60 秒）；不传则下完整视频。
+
+## 5. 其它接口
+
+详见 `docs/endpoints.txt`（由 DEX 注解解析得到），包括：
+- `api/v1/video/region`, `api/v1/video/actor`, `api/v1/video/tag`, `api/v1/video/producer`, `api/v1/video/share/{videoId}?resource=`, `api/v1/video/short`, `api/v1/video/short/waterfall`
+- `api/v1/member_video/like`, `api/v1/member_video/favorite`, `api/v1/member_video/buy_video`, `/api/v1/member_video/watch_video`
+- 漫画/小说接口若干
+
+## 备注
+
+- 需要登录的接口统一用 `AuthDog: Bearer <token>`。
+- `member/device` 的三个自定义 Header 名称即 `cookei`、`SiteId`、`SiteAuthority`（源码注解原文如此，`cookei` 为拼写错误）。
+- 直接请求未带正确 Header 时，服务端返回 `{"error":{"code":400,"message":"Hail Hydra!"}}`。
