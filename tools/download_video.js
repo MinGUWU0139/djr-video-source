@@ -89,7 +89,7 @@ function ivFromSeq(seq) {
       const enc = await get(base + segs[i].uri);
       const useIv = iv || ivFromSeq(segs[i].seq);
       const d = crypto.createDecipheriv('aes-128-cbc', key, useIv);
-      d.setAutoPadding(false);
+      
       results[i] = Buffer.concat([d.update(enc), d.final()]);
       done++;
       if (done % 100 === 0) console.log('fetched', done, '/', segs.length);
