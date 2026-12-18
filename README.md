@@ -1,0 +1,24 @@
+# djr (東京熱 / TOKYO-HOT) API 逆向资料
+
+本仓库记录 `plmj.plu.qubxn.eaic`（应用名 djr / 東京熱）客户端 API、响应解密方式与视频源获取流程，供学习与自有设备调试使用。
+
+## 目录
+
+- `docs/API.md` — 接口、请求头、设备注册、视频详情与 CDN 播放源
+- `docs/CRYPTO.md` — 加密响应解密链路、NativeCryptoProvider 与无 root 解密 oracle 搭建
+- `docs/endpoints.txt` — 从 DEX 注解还原的 Retrofit 端点（部分）
+- `tools/patch_dex.js` — 修改 APK 中 classes3.dex，生成可调用官方 native 解密函数的 jar
+- `tools/decrypt_oracle.sh` — 在 Android 上用 app_process 执行解密 oracle
+- `tools/download_video.js` — 下载并 AES-128-CBC 解密 H265 HLS 视频
+- `tools/retro_annotations.js` — 解析 DEX 中 Retrofit 路径/参数注解
+
+## 快速流程
+
+1. 从 APK 取 `classes3.dex` 与 `lib/arm64-v8a/{libnova-security.so,libc++_shared.so}`。
+2. `node tools/patch_dex.js classes3.dex djr_patch.jar`
+3. 把 `djr_patch.jar`、`libnova-security.so`、`libc++_shared.so` 放到 `/data/local/tmp` 对应位置。
+4. 任意加密响应 body 做 Base64 后：
+   `sh tools/decrypt_oracle.sh <BASE64>` 输出明文 JSON（需 adb shell/Shizuku shell 权限）。
+5. 参考 `docs/API.md` 注册设备拿 token，再请求视频接口与 CDN。
+
+> 仅包含接口与工具，不包含任何账号 token、APK 或视频文件。
