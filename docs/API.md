@@ -122,3 +122,16 @@ HLS 的 `init.mp4` 中 `mvhd/tkhd/mdhd` 时长字段通常是 `0`；用 `mux.js`
 - `tools/download_video.js` 已自动统计 m3u8 的 `#EXTINF` 总和并回写 `mvhd/tkhd/mdhd`（tkhd 用 movie timescale，mdhd 用各自 media timescale）。
 - TS 分片经 mux.js 转封装的情况，用 `tools/fix_mp4_duration.js <file.mp4> <秒数>` 补一次时长。
 - 秒数可从接口的 `video_length` 得到（如 `2:31.296`）。
+
+## 7. 浏览器可直接播放的标准 MP4
+
+用 mux.js 得到的 fMP4（moov 带 mvex）兼容性一般；要“点开就能在浏览器里播、能拖进度条”，应输出**非分段标准 MP4（fast-start，moov 在文件开头）**。
+
+注意：HLS 的 AES-128-CBC 分片带 **PKCS#7 填充**，解密时要用 Node 默认的 `autoPadding=true`（不要设 `false`），否则每个 TS 分片尾部会残留填充字节，导致后续分片同步错位。
+
+流程：
+1. 解密 TS 分片并去填充 → 拼接为 `.ts`。
+2. `npm install mediabunny`
+3. `node tools/remux_ts_to_mp4.js in.ts out.mp4`
+
+脚本使用 `Mp4OutputFormat({ fastStart: 'in-memory' })` 并 `Conversion` 直接拷贝 H.264/AAC 码流（不重编码），生成的 MP4 结构为 `ftyp + moov + mdat`，Chrome/系统浏览器直接打开即可播放与拖动进度条。
