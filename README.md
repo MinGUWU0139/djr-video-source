@@ -11,6 +11,7 @@
 - `tools/decrypt_oracle.sh` — 在 Android 上用 app_process 执行解密 oracle
 - `tools/download_video.js` — 下载并 AES-128-CBC 解密 H265 HLS 视频，并自动修正 MP4 时长
 - `tools/fix_mp4_duration.js` — 修正 fMP4 的 mvhd/tkhd/mdhd 时长（进度条读不出时使用）
+- `tools/remux_ts_to_mp4.js` — 用 mediabunny 把解密后的 TS 转成标准 fast-start MP4（浏览器可直接播放）
 - `tools/retro_annotations.js` — 解析 DEX 中 Retrofit 路径/参数注解
 
 ## 快速流程
