@@ -114,3 +114,11 @@ node tools/download_video.js ori-u786zr.ffdzx.com /h265_output_prod/381005415871
 - 需要登录的接口统一用 `AuthDog: Bearer <token>`。
 - `member/device` 的三个自定义 Header 名称即 `cookei`、`SiteId`、`SiteAuthority`（源码注解原文如此，`cookei` 为拼写错误）。
 - 直接请求未带正确 Header 时，服务端返回 `{"error":{"code":400,"message":"Hail Hydra!"}}`。
+
+## 6. 时长/进度条修复（重要）
+
+HLS 的 `init.mp4` 中 `mvhd/tkhd/mdhd` 时长字段通常是 `0`；用 `mux.js` 把 TS 转成 fMP4 时则可能写成 `0xFFFFFFFF`。直接拼接后播放器通常读不出进度条/总时长。
+
+- `tools/download_video.js` 已自动统计 m3u8 的 `#EXTINF` 总和并回写 `mvhd/tkhd/mdhd`（tkhd 用 movie timescale，mdhd 用各自 media timescale）。
+- TS 分片经 mux.js 转封装的情况，用 `tools/fix_mp4_duration.js <file.mp4> <秒数>` 补一次时长。
+- 秒数可从接口的 `video_length` 得到（如 `2:31.296`）。
