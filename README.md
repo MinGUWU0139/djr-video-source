@@ -15,6 +15,8 @@
 - `tools/patch_img_dex.js` — 生成带 `aes128CBCDecrypt` 文件解密能力的补丁 jar（漫画图片解密）
 - `tools/fetch_comic_pages.js` — 按章节 JSON 下载漫画加密图片
 - `tools/build_comic_html.js` — 解密后的图片转成单文件 HTML 漫画阅读页
+- `tools/patch_http_dex.js` — 生成能直接请求并 native 解密 djr domain 接口的 jar
+- `djr/djr_hosts.sh` — 在 adb/Shizuku shell 中自动获取 djr 最新视频线路并拼出 m3u8 地址
 - `tools/retro_annotations.js` — 解析 DEX 中 Retrofit 路径/参数注解
 
 ## JMComic3 漫画源
