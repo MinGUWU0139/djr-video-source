@@ -183,9 +183,19 @@ sh djr_code.sh FSQR-07
 ```
 
 流程：
-1. `POST /api/v1/member/device`（带 `cookei=md5(deviceId+"+android")`、`SiteId: 9`、`SiteAuthority: djr.asia`）→ 解出 `access_token`
+1. `POST /api/v1/member/device`，Header：`cookei=md5(deviceId+"+android")`、`SiteId: 9`、`SiteAuthority: djr.asia`，body 为固定 JSON → 解出 `access_token`
 2. `GET /api/v1/video?current=1&pageSize=5&detail=1&video_code=<番号>`，Header `AuthDog: Bearer <token>`
 3. `GET /api/v1/system/domain` 取 `domain_original` 最新线路
 4. 输出番号、ID、标题、H264/H265 m3u8 地址、`h265_key`
 
-依赖通用 HTTP DEX 工具 `tools/patch_http2_dex.js` 生成的 `/data/local/tmp/djr_http2.jar`，它支持 4 组自定义请求头、POST body，并调用 native `aes128CbcDecryptResponse` 解密响应。
+所需 jar（都在 /data/local/tmp）：
+- `djr_login.jar` — `tools/patch_login_dex.js` 生成（POST 登录 + native 解密）
+- `djr_get.jar` — `tools/patch_get_dex.js` 生成（带 AuthDog 头的 GET + native 解密）
+- `djr_http.jar` — `tools/patch_http_dex.js` 生成（简单 GET，用于取 domain）
+
+构建示例：
+```sh
+node tools/patch_login_dex.js classes3.dex djr_login.jar
+node tools/patch_get_dex.js classes3.dex djr_get.jar
+node tools/patch_http_dex.js classes3.dex djr_http.jar
+```
