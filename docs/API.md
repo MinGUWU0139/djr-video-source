@@ -158,3 +158,17 @@ HLS 的 `init.mp4` 中 `mvhd/tkhd/mdhd` 时长字段通常是 `0`；用 `mux.js`
 - `tools/patch_img_dex.js` 生成带文件解密能力的 jar
 - 解密 oracle 调用：`CLASSPATH=/data/local/tmp/djr_img.jar app_process -Djava.library.path=/data/local/tmp/djrlib /system/bin androidx.constraintlayout.core.motion.parse.KeyParser <in.bin> "<key>" <out.bin>`
 - `tools/fetch_comic_pages.js` + `tools/build_comic_html.js` 生成单文件 HTML 阅读页
+
+## 9. 自动获取最新 djr 视频线路
+
+`djr/djr_hosts.sh`（adb shell / Shizuku shell 下运行）：
+
+```sh
+sh djr_hosts.sh
+sh djr_hosts.sh 381005415871287296            # 额外拼出 H264/H265 m3u8 地址
+sh djr_hosts.sh https://api.example.com/api/v1/system/domain 381005415871287296
+```
+
+原理：`tools/patch_http_dex.js` 生成的 `djr_http.jar` 内嵌了 HTTP GET（java.net.URL）+ 官方 native `aes128CbcDecryptResponse` 解密，直接把 `/api/v1/system/domain` 解密成 JSON 写到 `/data/local/tmp/djr_domain.json`；脚本再从中解析 `name_original` 与 `domain_original`，默认取第 1 条线路拼出：
+- `https://<line>/h264_output/<videoId>/playlist.m3u8`
+- `https://<line>/h265_output_prod/<videoId>/playlist.m3u8`
