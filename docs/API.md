@@ -135,3 +135,26 @@ HLS 的 `init.mp4` 中 `mvhd/tkhd/mdhd` 时长字段通常是 `0`；用 `mux.js`
 3. `node tools/remux_ts_to_mp4.js in.ts out.mp4`
 
 脚本使用 `Mp4OutputFormat({ fastStart: 'in-memory' })` 并 `Conversion` 直接拷贝 H.264/AAC 码流（不重编码），生成的 MP4 结构为 `ftyp + moov + mdat`，Chrome/系统浏览器直接打开即可播放与拖动进度条。
+
+## 8. 漫画（Comic）
+
+漫画接口使用同样的加密响应与 `AuthDog: Bearer <token>`。
+
+- 漫画列表/搜索：`GET /api/v1/comic?current=1&pageSize=10&detail=1&title=<关键词>`
+  - 返回字段：`id`、`title`、`comic_code`、`chapter_count`、`cover_url`、`payment_type` 等（总数约 7 万+）
+- 漫画详情：`GET /api/v1/comic?id=<comicId>&detail=1`
+- 章节列表：`GET /api/v1/comic/chapter?current=1&pageSize=50&comic_id=<comicId>`
+  - 每项含 `id`（章节 id）、`prefix_name`（如“第1話”）、`page_url`（图片路径数组）
+- 章节图片密钥：`POST /api/v1/comic/chapter/key/<chapterId>`
+  - 响应解密后为 `{"key":"16字符密钥"}`
+- 漫画图片 CDN：`domain_comic` 列表，如
+  - `https://comic-osx1kl.ynjkwj.com`
+  - `https://comic-uu91i8.hwhmpk.com`
+  - 请求 `https://<comicHost>/<page_url>`，必须带 `Referer: https://app.nova-traffic-1688.com`，否则 403
+  - 响应是加密字节；用 `DecrypterKt.aes128CBCDecrypt(bytes, keyString)` 解密（内部 native `aes128CbcDecrypt`）
+  - 解密结果前有 **512 字节头**，后面是标准 JPEG；从第一个 `FF D8 FF` 到最后一个 `FF D9` 截取即可得到图片
+
+对应工具：
+- `tools/patch_img_dex.js` 生成带文件解密能力的 jar
+- 解密 oracle 调用：`CLASSPATH=/data/local/tmp/djr_img.jar app_process -Djava.library.path=/data/local/tmp/djrlib /system/bin androidx.constraintlayout.core.motion.parse.KeyParser <in.bin> "<key>" <out.bin>`
+- `tools/fetch_comic_pages.js` + `tools/build_comic_html.js` 生成单文件 HTML 阅读页
