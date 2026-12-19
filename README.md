@@ -17,6 +17,12 @@
 - `tools/build_comic_html.js` — 解密后的图片转成单文件 HTML 漫画阅读页
 - `tools/retro_annotations.js` — 解析 DEX 中 Retrofit 路径/参数注解
 
+## JMComic3 漫画源
+
+- `jmcomic3/jm3_hosts.js` — 自动获取 JMComic3 最新 API 线路（解密 newsvr）
+- `jmcomic3/jm3_api.js` — 自动选线路 + 请求签名 + 响应解密
+- `docs/JMCOMIC3.md` — JMComic3 接口与解密说明
+
 ## 快速流程
 
 1. 从 APK 取 `classes3.dex` 与 `lib/arm64-v8a/{libnova-security.so,libc++_shared.so}`。
