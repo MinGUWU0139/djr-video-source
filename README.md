@@ -17,8 +17,8 @@
 - `tools/build_comic_html.js` — 解密后的图片转成单文件 HTML 漫画阅读页
 - `tools/patch_http_dex.js` — 生成能直接请求并 native 解密 djr domain 接口的 jar
 - `djr/djr_hosts.sh` — 在 adb/Shizuku shell 中自动获取 djr 最新视频线路并拼出 m3u8 地址
-- `tools/patch_http2_dex.js` — 生成带多请求头/POST/解密能力的通用 jar
-- `djr/djr_code.sh` — 按番号（video_code）自动登录查询并输出最新 m3u8
+- `tools/patch_login_dex.js` — 生成 POST 登录解密 jar（djr_login.jar）
+- `tools/patch_get_dex.js` — 生成带 AuthDog 头的 GET 解密 jar（djr_get.jar）
 - `tools/retro_annotations.js` — 解析 DEX 中 Retrofit 路径/参数注解
 
 ## JMComic3 漫画源
