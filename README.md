@@ -12,6 +12,9 @@
 - `tools/download_video.js` — 下载并 AES-128-CBC 解密 H265 HLS 视频，并自动修正 MP4 时长
 - `tools/fix_mp4_duration.js` — 修正 fMP4 的 mvhd/tkhd/mdhd 时长（进度条读不出时使用）
 - `tools/remux_ts_to_mp4.js` — 用 mediabunny 把解密后的 TS 转成标准 fast-start MP4（浏览器可直接播放）
+- `tools/patch_img_dex.js` — 生成带 `aes128CBCDecrypt` 文件解密能力的补丁 jar（漫画图片解密）
+- `tools/fetch_comic_pages.js` — 按章节 JSON 下载漫画加密图片
+- `tools/build_comic_html.js` — 解密后的图片转成单文件 HTML 漫画阅读页
 - `tools/retro_annotations.js` — 解析 DEX 中 Retrofit 路径/参数注解
 
 ## 快速流程
