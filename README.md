@@ -37,3 +37,9 @@
 5. 参考 `docs/API.md` 注册设备拿 token，再请求视频接口与 CDN。
 
 > 仅包含接口与工具，不包含任何账号 token、APK 或视频文件。
+
+## 18岁 App 视频源
+
+- `18sui/a18_crypto.js` — 响应解密/KDF
+- `18sui/a18_source.js` — 登录/视频列表/详情/m3u8 地址
+- `docs/18SUI.md` — 18岁 App 接口与视频源说明
