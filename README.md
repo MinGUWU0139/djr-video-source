@@ -8,6 +8,7 @@
 - 按番号取 m3u8：`djr/djr_code.sh`
 - 最新线路：`djr/djr_hosts.sh`
 - 下载/解密/转 MP4：`tools/download_video.js`、`tools/remux_ts_to_mp4.js`
+- 预构建 jar/so（已随仓库提供）：`djr/prebuilt/`，先执行 `sh djr/install.sh` 安装到 `/data/local/tmp`
 
 目录中原本的 `djr/`、`docs/`、`tools/` 均为 djr 视频源资料；`18sui/` 是后来新增的另一个 App。
 
@@ -49,7 +50,7 @@
    `sh tools/decrypt_oracle.sh <BASE64>` 输出明文 JSON（需 adb shell/Shizuku shell 权限）。
 5. 参考 `docs/API.md` 注册设备拿 token，再请求视频接口与 CDN。
 
-> 仅包含接口与工具，不包含任何账号 token、APK 或视频文件。
+> 不包含账号 token、APK 或视频文件；`djr/prebuilt/` 内包含从 APK 生成的补丁 JAR 和两个 native 库，用于直接运行脚本。
 
 ## 18岁 App 视频源
 
