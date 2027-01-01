@@ -79,6 +79,54 @@ GET /api/v1/video?current=1&pageSize=5&detail=1&video_code=MUDR-390-UNCENSORED-L
 - `h265_key`: Base64 的 16 字节 AES-128 密钥（用于 H265 播放列表分片解密）
 - `coverphoto_h`, `preview_url`, `producer_*`, `actor_ids`, `tag_ids` 等
 
+## 3.1 标签系统（Tag）
+
+djr 原版的标签系统独立于分类/地区/演员，走 `/api/v1/video/tag` 列表接口，再用 `tag_ids` 过滤内容。
+
+### 标签列表
+
+`GET /api/v1/video/tag`（Header `AuthDog: Bearer <access_token>`）
+
+Query 参数（均来自 DEX 中 Retrofit 注解）：
+
+| 参数 | 说明 |
+|---|---|
+| `current` | 页码，默认 1 |
+| `pageSize` | 每页数量 |
+| `id` | 标签 id |
+| `level` | 标签层级；原版 UI 中有 `FirstLevelTag` / `SecondLevelTags` 的一级/二级结构 |
+| `parent_id` / `parentName` | 按父标签筛选子标签 |
+| `promote` | 推荐/推广标记 |
+| `name` | 标签名搜索 |
+| `type` | 标签类型 |
+
+解密后的 `Tag` 模型（`com.paulkman.nova.data.json.Tag`）：
+
+- `id`：标签 id（字符串）
+- `name`：标签名
+- `iconPath`：标签图标路径
+- `promote`：推荐/推广标记（整数）
+
+原版还保留 `parentName`、`parentId`、`tagNames` 以及一级标签分组、二级标签推荐（`recommends`）结构；分组本身是客户端 UI 层模型，接口返回的是标签列表。
+
+### 按标签筛选内容
+
+- 视频：`GET /api/v1/video?...&tag_ids=<id>`，`tag_ids` 可与 `actor_ids`、`category_ids`、`producer_ids`、`region_ids` 等一起作为过滤条件
+- 短视频：`GET /api/v1/video/short` 同样支持 `tag_ids`
+- 漫画：`GET /api/v1/comic` 支持 `tag_ids`；漫画模型返回 `tagIds` 与 `tagNames`
+- 小说：`GET /api/v1/novel` 支持 `tag_ids`；小说模型返回 `tagIds` 与 `tagNames`
+
+### 脚本（djr_tags.sh）
+
+```sh
+sh djr/djr_tags.sh list [level] [pageSize]       # 标签列表，如 list 1 100
+sh djr/djr_tags.sh raw '<query>'                # 自定义标签查询，如 current=1&pageSize=100&level=2&parent_id=xxx
+sh djr/djr_tags.sh videos <tag_id> [current] [pageSize]
+sh djr/djr_tags.sh rawtag '<query>'             # 自定义视频查询
+```
+
+`list` / `raw` 会把解密后的 JSON 写到 `/data/local/tmp/djr_tags.json`，`videos` / `rawtag` 写到 `/data/local/tmp/djr_tag_videos.json`，同时打印标签 `id / name / promote / iconPath` 或视频 `id / video_code / title`。
+
 ## 4. 视频 CDN 与解密下载
 
 - `domain_original` 主机（示例）：
