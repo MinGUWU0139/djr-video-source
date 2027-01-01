@@ -1,3 +1,16 @@
+
+
+## djr 视频源（快速入口）
+
+- 总说明：`djr/README.md`
+- 接口与视频源字段：`docs/API.md`
+- 响应解密 / native oracle：`docs/CRYPTO.md`
+- 按番号取 m3u8：`djr/djr_code.sh`
+- 最新线路：`djr/djr_hosts.sh`
+- 下载/解密/转 MP4：`tools/download_video.js`、`tools/remux_ts_to_mp4.js`
+
+目录中原本的 `djr/`、`docs/`、`tools/` 均为 djr 视频源资料；`18sui/` 是后来新增的另一个 App。
+
 # djr (東京熱 / TOKYO-HOT) API 逆向资料
 
 本仓库记录 `plmj.plu.qubxn.eaic`（应用名 djr / 東京熱）客户端 API、响应解密方式与视频源获取流程，供学习与自有设备调试使用。
