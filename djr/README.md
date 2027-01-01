@@ -30,12 +30,38 @@
    `GET /api/v1/system/domain` 解密后取 `domain_original[0]`，拼上 `highres_url` 或 `h265_url`，请求时带 `Referer: https://app.nova-traffic-1688.com`。
 5. H265/TS 分片用 `h265_key` 做 AES-128-CBC 解密；`tools/download_video.js` 可下载分片并封装 MP4。
 
+## 预构建文件（已随仓库提供）
+
+仓库 `djr/prebuilt/` 内包含：
+
+- `djr_login.jar` — 设备登录 + 解密响应（`tools/patch_login_dex.js` 生成）
+- `djr_get.jar` — 带 AuthDog 的 GET + 解密响应（`tools/patch_get_dex.js` 生成）
+- `djr_http.jar` — 请求 domain 接口 + 解密（`tools/patch_http_dex.js` 生成）
+- `djr_patch.jar` — 通用响应解密 oracle（`tools/patch_dex.js` 生成）
+- `lib/libnova-security.so`、`lib/libc++_shared.so` — APK arm64-v8a 原库
+- `SHA256SUMS.txt` — 校验和
+
+安装到 adb/Shizuku shell 可访问目录：
+
+```sh
+sh djr/install.sh
+```
+
+安装脚本会把 4 个 jar 复制到 `/data/local/tmp/`，把 2 个 so 复制到 `/data/local/tmp/djrlib/`。
+需要从 APK 重新生成时：
+
+```sh
+sh djr/build_prebuilt.sh <classes3.dex> [libnova-security.so] [libc++_shared.so]
+```
+
 ## 脚本
 
+- `install.sh` — 安装预构建 jar/so 到 `/data/local/tmp`
+- `build_prebuilt.sh` — 从 APK 重新生成预构建 jar
 - `djr_hosts.sh` — 取最新 djr 视频线路 `domain_original`
 - `djr_code.sh` — 按番号自动登录、查视频、输出最新线路 m3u8
 
-前置 jar（由 `tools/patch_*_dex.js` 生成，需放在 adb shell / Shizuku shell 可访问的 `/data/local/tmp`）：
+前置 jar（已提供预构建，或由 `tools/patch_*_dex.js` 生成，需放在 adb shell / Shizuku shell 可访问的 `/data/local/tmp`）：
 - `djr_login.jar`（`tools/patch_login_dex.js`）
 - `djr_get.jar`（`tools/patch_get_dex.js`）
 - `djr_http.jar`（`tools/patch_http_dex.js`）
@@ -43,6 +69,7 @@
 
 用法：
 ```sh
+sh djr/install.sh
 sh djr/djr_hosts.sh
 sh djr/djr_code.sh <video_code>
 ```
