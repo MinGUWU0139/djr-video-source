@@ -6,6 +6,7 @@
 - 接口与视频源字段：`docs/API.md`
 - 响应解密 / native oracle：`docs/CRYPTO.md`
 - 按番号取 m3u8：`djr/djr_code.sh`
+- 标签系统（原版 `/api/v1/video/tag`）：`djr/djr_tags.sh`
 - 最新线路：`djr/djr_hosts.sh`
 - 下载/解密/转 MP4：`tools/download_video.js`、`tools/remux_ts_to_mp4.js`
 - 预构建 jar/so（已随仓库提供）：`djr/prebuilt/`，先执行 `sh djr/install.sh` 安装到 `/data/local/tmp`
