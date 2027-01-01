@@ -30,6 +30,26 @@
    `GET /api/v1/system/domain` 解密后取 `domain_original[0]`，拼上 `highres_url` 或 `h265_url`，请求时带 `Referer: https://app.nova-traffic-1688.com`。
 5. H265/TS 分片用 `h265_key` 做 AES-128-CBC 解密；`tools/download_video.js` 可下载分片并封装 MP4。
 
+## 标签系统（原版 Tag）
+
+djr 原版的标签系统走 `GET /api/v1/video/tag`，再用 `tag_ids` 筛选视频/短视频/漫画/小说。
+
+- 标签列表接口参数：`current`、`pageSize`、`id`、`level`、`promote`、`name`、`parentName`、`parent_id`、`type`
+- `Tag` 模型字段：`id`、`name`、`iconPath`、`promote`
+- 原版 UI 的一级标签 / 二级标签推荐对应 `level` 与 `parent_id` / `parentName` 分组；接口返回标签列表，分组在客户端完成
+- 视频列表 `GET /api/v1/video?tag_ids=<id>`；漫画/小说同样支持 `tag_ids` 并返回 `tagIds`、`tagNames`
+
+用法：
+
+```sh
+sh djr/djr_tags.sh list [level] [pageSize]        # 标签列表
+sh djr/djr_tags.sh raw '<query>'                  # 自定义标签查询
+sh djr/djr_tags.sh videos <tag_id> [current] [pageSize]
+sh djr/djr_tags.sh rawtag '<query>'               # 自定义视频查询
+```
+
+结果 JSON 保存到 `/data/local/tmp/djr_tags.json` 或 `/data/local/tmp/djr_tag_videos.json`。
+
 ## 预构建文件（已随仓库提供）
 
 仓库 `djr/prebuilt/` 内包含：
@@ -60,6 +80,7 @@ sh djr/build_prebuilt.sh <classes3.dex> [libnova-security.so] [libc++_shared.so]
 - `build_prebuilt.sh` — 从 APK 重新生成预构建 jar
 - `djr_hosts.sh` — 取最新 djr 视频线路 `domain_original`
 - `djr_code.sh` — 按番号自动登录、查视频、输出最新线路 m3u8
+- `djr_tags.sh` — 原版标签系统：标签列表、层级/父标签查询、按 `tag_ids` 查视频
 
 前置 jar（已提供预构建，或由 `tools/patch_*_dex.js` 生成，需放在 adb shell / Shizuku shell 可访问的 `/data/local/tmp`）：
 - `djr_login.jar`（`tools/patch_login_dex.js`）
